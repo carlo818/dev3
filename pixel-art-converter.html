@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>90s Pixel Art Converter</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a1a2e;
+    color: #e0e0e0;
+    font-family: 'Courier New', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  h1 {
+    font-size: 2rem;
+    margin: 24px 0 8px;
+    color: #ff6b6b;
+    text-shadow: 2px 2px 0 #3a0ca3;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .subtitle {
+    color: #7b7bff;
+    font-size: 0.85rem;
+    margin-bottom: 20px;
+  }
+
+  .controls {
+    background: #16213e;
+    border: 2px solid #0f3460;
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: end;
+    justify-content: center;
+    max-width: 900px;
+    width: 95%;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .control-group label {
+    font-size: 0.75rem;
+    color: #a0a0d0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  select, input[type="range"] {
+    background: #1a1a2e;
+    color: #e0e0e0;
+    border: 1px solid #0f3460;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.85rem;
+  }
+
+  input[type="range"] {
+    width: 120px;
+    cursor: pointer;
+  }
+
+  .range-val {
+    font-size: 0.75rem;
+    color: #ff6b6b;
+    text-align: center;
+  }
+
+  button, .upload-label {
+    background: #e94560;
+    color: #fff;
+    border: none;
+    padding: 8px 18px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: background 0.2s;
+  }
+
+  button:hover, .upload-label:hover { background: #ff6b6b; }
+  button:disabled { background: #444; cursor: not-allowed; }
+
+  .upload-label { display: inline-block; }
+  #fileInput { display: none; }
+
+  .canvas-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    justify-content: center;
+    margin: 24px 0;
+    width: 95%;
+    max-width: 1200px;
+  }
+
+  .canvas-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .canvas-wrapper span {
+    font-size: 0.75rem;
+    color: #a0a0d0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  canvas {
+    border: 2px solid #0f3460;
+    border-radius: 4px;
+    image-rendering: pixelated;
+    background: #111;
+  }
+
+  #outputCanvas {
+    border-color: #e94560;
+  }
+
+  .drop-zone {
+    border: 3px dashed #0f3460;
+    border-radius: 12px;
+    width: 95%;
+    max-width: 500px;
+    padding: 60px 20px;
+    text-align: center;
+    margin: 20px 0;
+    transition: border-color 0.3s, background 0.3s;
+    cursor: pointer;
+  }
+
+  .drop-zone.over {
+    border-color: #e94560;
+    background: rgba(233, 69, 96, 0.08);
+  }
+
+  .drop-zone p { color: #7b7bff; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<h1>Pixel Art Converter</h1>
+<p class="subtitle">Upload a photo &rarr; get a 90s retro game sprite</p>
+
+<div class="drop-zone" id="dropZone">
+  <p>Drag &amp; drop an image here</p>
+  <label class="upload-label" for="fileInput">Or click to browse</label>
+  <input type="file" id="fileInput" accept="image/*">
+</div>
+
+<div class="controls" id="controls" style="display:none;">
+  <div class="control-group">
+    <label>Pixel Size</label>
+    <input type="range" id="pixelSize" min="2" max="24" value="8">
+    <span class="range-val" id="pixelSizeVal">8px</span>
+  </div>
+
+  <div class="control-group">
+    <label>Color Palette</label>
+    <select id="palette">
+      <option value="snes">SNES (256 colors)</option>
+      <option value="genesis">Genesis (64 colors)</option>
+      <option value="nes">NES (54 colors)</option>
+      <option value="gameboy">Game Boy (4 colors)</option>
+      <option value="cga">CGA (16 colors)</option>
+      <option value="full">No limit</option>
+    </select>
+  </div>
+
+  <div class="control-group">
+    <label>Outline</label>
+    <select id="outline">
+      <option value="none">None</option>
+      <option value="dark">Dark outline</option>
+    </select>
+  </div>
+
+  <div class="control-group">
+    <label>Brightness</label>
+    <input type="range" id="brightness" min="-50" max="50" value="0">
+    <span class="range-val" id="brightnessVal">0</span>
+  </div>
+
+  <div class="control-group">
+    <label>Contrast</label>
+    <input type="range" id="contrast" min="0.5" max="2" value="1" step="0.05">
+    <span class="range-val" id="contrastVal">1.0</span>
+  </div>
+
+  <button id="convertBtn">Convert</button>
+  <button id="downloadBtn" disabled>Download PNG</button>
+</div>
+
+<div class="canvas-area" id="canvasArea" style="display:none;">
+  <div class="canvas-wrapper">
+    <span>Original</span>
+    <canvas id="inputCanvas"></canvas>
+  </div>
+  <div class="canvas-wrapper">
+    <span>Pixel Art</span>
+    <canvas id="outputCanvas"></canvas>
+  </div>
+</div>
+
+<script>
+const PALETTES = {
+  gameboy: [
+    [15, 56, 15], [48, 98, 48], [139, 172, 15], [155, 188, 15]
+  ],
+  nes: (() => {
+    const c = [
+      [124,124,124],[0,0,252],[0,0,188],[68,40,188],[148,0,132],[168,0,32],[168,16,0],[136,20,0],
+      [80,48,0],[0,120,0],[0,104,0],[0,88,0],[0,64,88],[0,0,0],
+      [188,188,188],[0,120,248],[0,88,248],[104,68,252],[216,0,204],[228,0,88],[248,56,0],[228,92,16],
+      [172,124,0],[0,184,0],[0,168,0],[0,168,68],[0,136,136],[0,0,0],
+      [248,248,248],[60,188,252],[104,136,252],[152,120,248],[248,120,248],[248,88,152],[248,120,88],[252,160,68],
+      [248,184,0],[184,248,24],[88,216,84],[88,248,152],[0,232,216],[120,120,120],
+      [252,252,252],[164,228,252],[184,184,248],[216,184,248],[248,184,248],[248,164,192],[240,208,176],[252,224,168],
+      [248,216,120],[216,248,120],[184,248,184],[184,248,216],[0,252,252],[216,216,216]
+    ];
+    return c;
+  })(),
+  cga: [
+    [0,0,0],[0,0,170],[0,170,0],[0,170,170],[170,0,0],[170,0,170],[170,85,0],[170,170,170],
+    [85,85,85],[85,85,255],[85,255,85],[85,255,255],[255,85,85],[255,85,255],[255,255,85],[255,255,255]
+  ],
+  genesis: (() => {
+    const p = [];
+    for (let r = 0; r < 8; r++)
+      for (let g = 0; g < 8; g++)
+        for (let b = 0; b < 8; b++)
+          p.push([r * 36, g * 36, b * 36]);
+    // trim to ~64 representative colors
+    return p.filter((_, i) => i % 8 === 0 || i < 64);
+  })(),
+  snes: (() => {
+    const p = [];
+    for (let r = 0; r < 8; r++)
+      for (let g = 0; g < 8; g++)
+        for (let b = 0; b < 4; b++)
+          p.push([r * 36, g * 36, b * 85]);
+    return p;
+  })(),
+};
+
+function nearestColor(r, g, b, palette) {
+  let best = palette[0], bestDist = Infinity;
+  for (const c of palette) {
+    const dr = r - c[0], dg = g - c[1], db = b - c[2];
+    const d = dr * dr + dg * dg + db * db;
+    if (d < bestDist) { bestDist = d; best = c; }
+  }
+  return best;
+}
+
+let sourceImage = null;
+
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const controls = document.getElementById('controls');
+const canvasArea = document.getElementById('canvasArea');
+const inputCanvas = document.getElementById('inputCanvas');
+const outputCanvas = document.getElementById('outputCanvas');
+const convertBtn = document.getElementById('convertBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+
+// Range display updates
+document.getElementById('pixelSize').addEventListener('input', e => {
+  document.getElementById('pixelSizeVal').textContent = e.target.value + 'px';
+});
+document.getElementById('brightness').addEventListener('input', e => {
+  document.getElementById('brightnessVal').textContent = e.target.value;
+});
+document.getElementById('contrast').addEventListener('input', e => {
+  document.getElementById('contrastVal').textContent = parseFloat(e.target.value).toFixed(2);
+});
+
+// File handling
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('over');
+  if (e.dataTransfer.files.length) loadImage(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) loadImage(e.target.files[0]);
+});
+
+function loadImage(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      sourceImage = img;
+      controls.style.display = 'flex';
+      canvasArea.style.display = 'flex';
+      dropZone.style.display = 'none';
+      convert();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+convertBtn.addEventListener('click', convert);
+
+function convert() {
+  if (!sourceImage) return;
+
+  const pixelSize = parseInt(document.getElementById('pixelSize').value);
+  const paletteKey = document.getElementById('palette').value;
+  const outlineMode = document.getElementById('outline').value;
+  const brightness = parseInt(document.getElementById('brightness').value);
+  const contrast = parseFloat(document.getElementById('contrast').value);
+
+  // Scale source to a manageable size (max 400px on longest side for preview)
+  const maxDim = 400;
+  let sw = sourceImage.width, sh = sourceImage.height;
+  if (sw > maxDim || sh > maxDim) {
+    const scale = maxDim / Math.max(sw, sh);
+    sw = Math.round(sw * scale);
+    sh = Math.round(sh * scale);
+  }
+
+  // Draw original
+  inputCanvas.width = sw;
+  inputCanvas.height = sh;
+  const ictx = inputCanvas.getContext('2d');
+  ictx.drawImage(sourceImage, 0, 0, sw, sh);
+
+  // Compute pixel grid dimensions
+  const cols = Math.ceil(sw / pixelSize);
+  const rows = Math.ceil(sh / pixelSize);
+
+  // Set output canvas to upscaled size
+  outputCanvas.width = cols * pixelSize;
+  outputCanvas.height = rows * pixelSize;
+  const octx = outputCanvas.getContext('2d');
+
+  // Get source pixel data
+  const srcData = ictx.getImageData(0, 0, sw, sh);
+
+  const palette = PALETTES[paletteKey] || null;
+
+  // For outline: store block colors
+  const blockColors = [];
+
+  for (let row = 0; row < rows; row++) {
+    blockColors[row] = [];
+    for (let col = 0; col < cols; col++) {
+      // Average the pixels in this block
+      let rSum = 0, gSum = 0, bSum = 0, count = 0;
+      for (let y = row * pixelSize; y < Math.min((row + 1) * pixelSize, sh); y++) {
+        for (let x = col * pixelSize; x < Math.min((col + 1) * pixelSize, sw); x++) {
+          const i = (y * sw + x) * 4;
+          rSum += srcData.data[i];
+          gSum += srcData.data[i + 1];
+          bSum += srcData.data[i + 2];
+          count++;
+        }
+      }
+
+      let r = Math.round(rSum / count);
+      let g = Math.round(gSum / count);
+      let b = Math.round(bSum / count);
+
+      // Brightness / contrast
+      r = Math.min(255, Math.max(0, (r - 128) * contrast + 128 + brightness));
+      g = Math.min(255, Math.max(0, (g - 128) * contrast + 128 + brightness));
+      b = Math.min(255, Math.max(0, (b - 128) * contrast + 128 + brightness));
+
+      // Snap to palette
+      if (palette) {
+        const snapped = nearestColor(r, g, b, palette);
+        r = snapped[0]; g = snapped[1]; b = snapped[2];
+      }
+
+      blockColors[row][col] = [r, g, b];
+      octx.fillStyle = `rgb(${r},${g},${b})`;
+      octx.fillRect(col * pixelSize, row * pixelSize, pixelSize, pixelSize);
+    }
+  }
+
+  // Outline pass
+  if (outlineMode === 'dark') {
+    octx.strokeStyle = 'rgba(0,0,0,0.35)';
+    octx.lineWidth = 1;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const [r, g, b] = blockColors[row][col];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        // draw outline on edges where neighbor differs significantly
+        const dirs = [[0,-1],[0,1],[-1,0],[1,0]];
+        for (const [dc, dr] of dirs) {
+          const nr = row + dr, nc = col + dc;
+          if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+          const [nr2, ng2, nb2] = blockColors[nr][nc];
+          const dist = Math.abs(r - nr2) + Math.abs(g - ng2) + Math.abs(b - nb2);
+          if (dist > 80) {
+            const x = col * pixelSize + (dc === 1 ? pixelSize - 1 : 0);
+            const y = row * pixelSize + (dr === 1 ? pixelSize - 1 : 0);
+            if (dc !== 0) {
+              octx.beginPath();
+              octx.moveTo(x + 0.5, row * pixelSize);
+              octx.lineTo(x + 0.5, (row + 1) * pixelSize);
+              octx.stroke();
+            } else {
+              octx.beginPath();
+              octx.moveTo(col * pixelSize, y + 0.5);
+              octx.lineTo((col + 1) * pixelSize, y + 0.5);
+              octx.stroke();
+            }
+          }
+        }
+      }
+    }
+  }
+
+  downloadBtn.disabled = false;
+}
+
+downloadBtn.addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.download = 'pixel-art.png';
+  link.href = outputCanvas.toDataURL('image/png');
+  link.click();
+});
+</script>
+
+</body>
+</html>
